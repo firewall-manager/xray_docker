@@ -1,183 +1,209 @@
 {
-    "log": {
-      "dnsLog": false,
-      "access": "/var/log/xray/access.log",
-      "error": "/var/log/xray/error.log",
-      "loglevel": "error",
-      "maskAddress": ""
-    },
-    "routing": {
-      "domainStrategy": "IPIfNonMatch",
-      "rules": [
-        {
-          "inboundTag": [
-            "api"
-          ],
-          "outboundTag": "api",
-          "type": "field"
-        },
-        {
-          "domain": [
-            "domain:byr.pt"
-          ],
-          "type": "field",
-          "outboundTag": "direct"
-        },
-        {
-          "domain": [
-            "domain:iqiyi.com",
-            "domain:video.qq.com",
-            "domain:youku.com"
-          ],
-          "type": "field",
-          "outboundTag": "blocked"
-        },
-        {
-          "type": "field",
-          "ip": [
-            "geoip:cn",
-            
-            "geoip:private"
-          ],
-          "outboundTag": "blocked"
-        },
-        {
-          "protocol": [
-            "bittorrent"
-          ],
-          "type": "field",
-          "outboundTag": "blocked"
-        }
-      ]
-    },
-    "dns": {
-      "servers": [
-        "https+local://cloudflare-dns.com/dns-query",
-        "1.1.1.1",
-        "1.0.0.1",
-        "8.8.8.8",
-        "8.8.4.4",
-        "localhost"
-      ]
-    },
-    "inbounds": [
+  // 日志配置
+  "log": {
+    "dnsLog": false,  // 是否记录 DNS 查询日志
+    "access": "/var/log/xray/access.log",  // 访问日志文件路径
+    "error": "/var/log/xray/error.log",  // 错误日志文件路径
+    "loglevel": "error",  // 日志级别：debug/info/warning/error/none
+    "maskAddress": ""  // 地址掩码（用于隐私保护，空=不掩码）
+  },
+  // 路由配置
+  "routing": {
+    "domainStrategy": "IPIfNonMatch",  // 域名解析策略：如果域名不匹配，则使用 IP 匹配
+    "rules": [
       {
-        "listen": "127.0.0.1",
-        "port": 65432,
-        "protocol": "dokodemo-door",
-        "settings": {
-          "address": "127.0.0.1"
-        },
-        "streamSettings": null,
-        "tag": "api",
-        "sniffing": null,
-        "allocate": null
+        // 规则1：API 流量路由
+        "inboundTag": [
+          "api"
+        ],
+        "outboundTag": "api",
+        "type": "field"
       },
       {
-        "listen": "0.0.0.0",
-        "port": 443,
-        "protocol": "vless",
-        "settings": {
-          "clients": [
-            {
-              "flow": "",
-              "id": "xx"
-            }
-          ],
-          "decryption": "none",
-          "fallbacks": []
-        },
-        "streamSettings": {
-          "network": "xhttp",
-          "realitySettings": {
-            "dest": "xx",
-            "maxClient": "",
-            "maxTimediff": 0,
-            "minClient": "",
-            "privateKey": "xx",
-            "serverNames": [
-              "xx"
-            ],
-            "shortIds": [
-              ""
-            ],
-            "show": false,
-            "xver": 0
-          },
-          "security": "reality",
-          "xhttpSettings": {
-            "headers": {},
-            "host": "",
-            "mode": "auto",
-            "noSSEHeader": false,
-            "path": "xx",
-            "scMaxBufferedPosts": 30,
-            "scMaxEachPostBytes": "1000000",
-            "scStreamUpServerSecs": "20-80",
-            "xPaddingBytes": "100-1000"
+        // 规则2：允许访问 byr.pt 域名（直连）
+        "domain": [
+          "domain:byr.pt"
+        ],
+        "type": "field",
+        "outboundTag": "direct"
+      },
+      {
+        // 规则3：阻止访问视频网站（国内视频平台）
+        "domain": [
+          "domain:iqiyi.com",
+          "domain:video.qq.com",
+          "domain:youku.com"
+        ],
+        "type": "field",
+        "outboundTag": "blocked"
+      },
+      {
+        // 规则4：阻止访问中国大陆 IP 和私有 IP
+        "type": "field",
+        "ip": [
+          "geoip:cn",  // 中国大陆 IP 地址
+          
+          "geoip:private"  // 私有 IP 地址
+        ],
+        "outboundTag": "blocked"
+      },
+      {
+        // 规则5：阻止 BitTorrent 协议流量
+        "protocol": [
+          "bittorrent"
+        ],
+        "type": "field",
+        "outboundTag": "blocked"
+      }
+    ]
+  },
+  // DNS 配置
+  "dns": {
+    "servers": [
+      "https+local://cloudflare-dns.com/dns-query",  // Cloudflare DoH DNS（本地解析）
+      "1.1.1.1",  // Cloudflare DNS
+      "1.0.0.1",  // Cloudflare DNS 备用
+      "8.8.8.8",  // Google DNS
+      "8.8.4.4",  // Google DNS 备用
+      "localhost"  // 本地 DNS
+    ]
+  },
+  // 入站配置列表
+  "inbounds": [
+    {
+      // 第一个入站：API 服务（用于管理和监控）
+      "listen": "127.0.0.1",  // 监听地址（仅本地）
+      "port": 65432,  // 监听端口
+      "protocol": "dokodemo-door",  // 协议类型：透明代理
+      "settings": {
+        "address": "127.0.0.1"  // 目标地址
+      },
+      "streamSettings": null,  // 流控设置（API 不需要）
+      "tag": "api",  // 入站标签
+      "sniffing": null,  // 流量嗅探（API 不需要）
+      "allocate": null  // 端口分配策略（API 不需要）
+    },
+    {
+      // 第二个入站：VLESS + Reality + xhttp 协议
+      "listen": "0.0.0.0",  // 监听地址（所有网络接口）
+      "port": 443,  // 监听端口（HTTPS 标准端口）
+      "protocol": "vless",  // 协议类型：VLESS
+      "settings": {
+        "clients": [
+          {
+            "flow": "",  // 流控类型（xhttp 模式下通常为空）
+            "id": "xx"  // 客户端 UUID（需要替换为实际值）
           }
-        },
-        "tag": "inbound-xx",
-        "sniffing": {
-          "enabled": false,
-          "destOverride": [
-            "http",
-            "tls",
-            "quic",
-            "fakedns"
+        ],
+        "decryption": "none",  // 解密方式：none（VLESS 不需要解密配置）
+        "fallbacks": []  // 回落配置列表（空数组表示无回落）
+      },
+      // 传输层配置
+      "streamSettings": {
+        "network": "xhttp",  // 传输协议：xhttp（基于 HTTP 的伪装协议）
+        "realitySettings": {
+          "dest": "xx",  // 目标服务器地址（伪装目标，格式：域名:端口）
+          "maxClient": "",  // 最大客户端版本（空=不限制）
+          "maxTimediff": 0,  // 最大时间差（秒，0=不限制）
+          "minClient": "",  // 最小客户端版本（空=不限制）
+          "privateKey": "xx",  // Reality 私钥（需要替换为实际生成的私钥）
+          "serverNames": [
+            "xx"  // 服务器名称列表（SNI，需要替换为真实网站域名）
           ],
-          "metadataOnly": false,
-          "routeOnly": false
+          "shortIds": [
+            ""  // 短 ID 列表（可选，用于客户端标识）
+          ],
+          "show": false,  // 是否显示 SNI（false=隐藏 SNI，增强隐私）
+          "xver": 0  // PROXY protocol 版本（0=禁用，1=启用）
         },
-        "allocate": {
-          "strategy": "always",
-          "refresh": 5,
-          "concurrency": 3
-        }
-      }
-    ],
-    "outbounds": [
-      {
-        "tag": "direct",
-        "protocol": "freedom",
-        "settings": {
-          "domainStrategy": "AsIs",
-          "redirect": "",
-          "noises": []
+        "security": "reality",  // 传输层安全：Reality（伪装成真实网站）
+        // xhttp 协议专用设置
+        "xhttpSettings": {
+          "headers": {},  // 自定义 HTTP 请求头（空对象=使用默认）
+          "host": "",  // HTTP Host 头（空=自动生成）
+          "mode": "auto",  // 模式：auto（自动）/get/post/path
+          "noSSEHeader": false,  // 是否禁用 SSE（Server-Sent Events）头（false=启用）
+          "path": "xx",  // HTTP 请求路径（需要替换为实际路径，如 /path/to/resource）
+          "scMaxBufferedPosts": 30,  // 最大缓冲的 POST 请求数
+          "scMaxEachPostBytes": "1000000",  // 每个 POST 请求的最大字节数
+          "scStreamUpServerSecs": "20-80",  // 上传流持续时间范围（秒，随机）
+          "xPaddingBytes": "100-1000"  // 额外填充字节数范围（随机，用于流量混淆）
         }
       },
-      {
-        "tag": "blocked",
-        "protocol": "blackhole",
-        "settings": {}
-      }
-    ],
-    "transport": null,
-    "policy": {
-      "levels": {
-        "0": {
-          "statsUserDownlink": true,
-          "statsUserUplink": true
-        }
+      "tag": "inbound-xx",  // 入站标签（用于路由规则识别）
+      // 流量嗅探配置
+      "sniffing": {
+        "enabled": false,  // 是否启用流量嗅探（false=禁用）
+        "destOverride": [
+          "http",  // 覆盖 HTTP 流量
+          "tls",  // 覆盖 TLS 流量
+          "quic",  // 覆盖 QUIC 流量
+          "fakedns"  // 覆盖 FakeDNS 流量
+        ],
+        "metadataOnly": false,  // 是否仅嗅探元数据（false=完整嗅探）
+        "routeOnly": false  // 是否仅用于路由（false=同时修改数据）
       },
-      "system": {
-        "statsInboundDownlink": true,
-        "statsInboundUplink": true,
-        "statsOutboundDownlink": false,
-        "statsOutboundUplink": false
+      // 端口分配配置（动态端口相关）
+      "allocate": {
+        "strategy": "always",  // 分配策略：always（总是分配）/random（随机）
+        "refresh": 5,  // 刷新间隔（分钟）
+        "concurrency": 3  // 并发端口数
+      }
+    }
+  ],
+  // 出站配置列表
+  "outbounds": [
+    {
+      // 直连出站：直接连接，不通过代理
+      "tag": "direct",
+      "protocol": "freedom",
+      "settings": {
+        "domainStrategy": "AsIs",  // 域名策略：AsIs（保持原样）
+        "redirect": "",  // 重定向地址（空=不重定向）
+        "noises": []  // 噪声列表（用于流量混淆，空数组=不使用）
       }
     },
-    "api": {
-      "tag": "api",
-      "services": [
-        "HandlerService",
-        "LoggerService",
-        "StatsService"
-      ]
+    {
+      // 黑洞出站：丢弃数据包（用于阻止流量）
+      "tag": "blocked",
+      "protocol": "blackhole",
+      "settings": {}
+    }
+  ],
+  // 传输层配置（全局，当前为空）
+  "transport": null,
+  // 策略配置
+  "policy": {
+    "levels": {
+      "0": {  // 用户级别 0 的策略
+        "statsUserDownlink": true,  // 统计用户下行流量
+        "statsUserUplink": true  // 统计用户上行流量
+      }
     },
-    "stats": {},
-    "reverse": null,
-    "fakedns": null,
-    "observatory": null,
-    "burstObservatory": null
-  }
+    "system": {  // 系统级策略
+      "statsInboundDownlink": true,  // 统计入站下行流量
+      "statsInboundUplink": true,  // 统计入站上行流量
+      "statsOutboundDownlink": false,  // 不统计出站下行流量
+      "statsOutboundUplink": false  // 不统计出站上行流量
+    }
+  },
+  // API 配置，用于管理和监控
+  "api": {
+    "tag": "api",  // API 标签，用于路由识别
+    "services": [
+      "HandlerService",  // 处理器服务
+      "LoggerService",  // 日志服务
+      "StatsService"  // 统计服务
+    ]
+  },
+  // 统计配置（空对象表示使用默认配置）
+  "stats": {},
+  // 反向代理配置（当前为空）
+  "reverse": null,
+  // FakeDNS 配置（用于域名解析，当前为空）
+  "fakedns": null,
+  // 观测站配置（用于监控和统计，当前为空）
+  "observatory": null,
+  // 突发观测站配置（当前为空）
+  "burstObservatory": null
+}

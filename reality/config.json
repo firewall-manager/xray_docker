@@ -1,121 +1,139 @@
 {
+  // 日志配置
   "log": {
-    "loglevel": "error",
-    "access": "/var/log/xray/access.log",
-    "error": "/var/log/xray/error.log"
+    "loglevel": "error",  // 日志级别：debug/info/warning/error/none
+    "access": "/var/log/xray/access.log",  // 访问日志文件路径
+    "error": "/var/log/xray/error.log"  // 错误日志文件路径
   },
+  // API 配置，用于管理和监控
   "api": {
-    "tag": "api",
+    "tag": "api",  // API 标签，用于路由识别
     "services": [
-      "HandlerService",
-      "LoggerService",
-      "StatsService"
+      "HandlerService",  // 处理器服务
+      "LoggerService",  // 日志服务
+      "StatsService"  // 统计服务
     ]
   },
+  // 统计配置（空对象表示使用默认配置）
   "stats": {},
+  // 策略配置
   "policy": {
     "levels": {
-      "0": {
-        "statsUserUplink": true,
-        "statsUserDownlink": true
+      "0": {  // 用户级别 0 的策略
+        "statsUserUplink": true,  // 统计用户上行流量
+        "statsUserDownlink": true  // 统计用户下行流量
       }
     },
-    "system": {
-      "statsInboundUplink": true,
-      "statsInboundDownlink": true,
-      "statsOutboundUplink": true,
-      "statsOutboundDownlink": true
+    "system": {  // 系统级策略
+      "statsInboundUplink": true,  // 统计入站上行流量
+      "statsInboundDownlink": true,  // 统计入站下行流量
+      "statsOutboundUplink": true,  // 统计出站上行流量
+      "statsOutboundDownlink": true  // 统计出站下行流量
     }
   },
+  // DNS 配置
   "dns": {
     "servers": [
-      "https+local://cloudflare-dns.com/dns-query",
-      "1.1.1.1",
-      "1.0.0.1",
-      "8.8.8.8",
-      "8.8.4.4",
-      "localhost"
+      "https+local://cloudflare-dns.com/dns-query",  // Cloudflare DoH DNS（本地解析）
+      "1.1.1.1",  // Cloudflare DNS
+      "1.0.0.1",  // Cloudflare DNS 备用
+      "8.8.8.8",  // Google DNS
+      "8.8.4.4",  // Google DNS 备用
+      "localhost"  // 本地 DNS
     ]
   },
+  // 入站配置列表
   "inbounds": [
     {
-      "tag": "dokodemo-in",
-      "port": 443,
-      "protocol": "dokodemo-door",
+      // 第一个入站：dokodemo-door 协议（透明代理/端口转发）
+      "tag": "dokodemo-in",  // 入站标签，用于路由规则识别
+      "port": 443,  // 监听端口（外部端口）
+      "protocol": "dokodemo-door",  // 协议类型
       "settings": {
-        "address": "127.0.0.1",
-        "port": 65432,
-        "network": "tcp"
+        "address": "127.0.0.1",  // 转发目标地址
+        "port": 65432,  // 转发目标端口
+        "network": "tcp"  // 网络协议类型
       },
+      // 流量嗅探配置
       "sniffing": {
-        "enabled": true,
-        "destOverride": ["tls"],
-        "routeOnly": true
+        "enabled": true,  // 启用流量嗅探
+        "destOverride": ["tls"],  // 覆盖目标（仅 TLS）
+        "routeOnly": true  // 仅用于路由，不修改数据
       }
     },
     {
-      "listen": "127.0.0.1",
-      "port": 65432,
-      "protocol": "vless",
+      // 第二个入站：VLESS + Reality 协议
+      "listen": "127.0.0.1",  // 监听地址（仅本地）
+      "port": 65432,  // 监听端口
+      "protocol": "vless",  // 协议类型：VLESS
       "settings": {
         "clients": [
           {
-            "id": "xx",
-            "flow": "xtls-rprx-vision"
+            "id": "xx",  // 客户端 UUID（需要替换为实际值）
+            "flow": "xtls-rprx-vision"  // 流控类型：XTLS Vision（用于隐藏流量特征）
           }
         ],
-        "decryption": "none"
+        "decryption": "none"  // 解密方式：none（VLESS 不需要解密配置）
       },
+      // 传输层配置
       "streamSettings": {
-        "network": "xx",
-        "security": "reality",
+        "network": "xx",  // 传输协议（通常为 tcp，需要替换为实际值）
+        "security": "reality",  // 传输层安全：Reality（伪装成真实网站）
         "realitySettings": {
-          "show": true,
-          "dest": "xx",
-          "xver": 0,
-          "maxTimeDiff": 0,
-          "minClientVer": "",
+          "show": true,  // 显示 SNI（服务器名称指示）
+          "dest": "xx",  // 目标服务器地址（伪装目标，格式：域名:端口）
+          "xver": 0,  // PROXY protocol 版本（0=禁用，1=启用）
+          "maxTimeDiff": 0,  // 最大时间差（秒，0=不限制）
+          "minClientVer": "",  // 最小客户端版本（空=不限制）
           "serverNames": [
-            "xx"
+            "xx"  // 服务器名称列表（SNI，需要替换为真实网站域名）
           ],
-          "privateKey": "xx",
+          "privateKey": "xx",  // Reality 私钥（需要替换为实际生成的私钥）
           "shortIds": [
-            ""
+            ""  // 短 ID 列表（可选，用于客户端标识）
           ]
         }
       },
+      // 流量嗅探配置
       "sniffing": {
-        "enabled": true,
+        "enabled": true,  // 启用流量嗅探
         "destOverride": [
-          "http",
-          "tls"
+          "http",  // 覆盖 HTTP 流量
+          "tls"  // 覆盖 TLS 流量
         ]
       }
     }
   ],
+  // 出站配置列表
   "outbounds": [
     {
+      // 直连出站：直接连接，不通过代理
       "protocol": "freedom",
-      "tag": "direct"
+      "tag": "direct"  // 出站标签
     },
     {
+      // 黑洞出站：丢弃数据包（用于阻止流量）
       "protocol": "blackhole",
-      "tag": "blocked"
+      "tag": "blocked"  // 出站标签
     }
   ],
+  // 路由配置
   "routing": {
-    "domainStrategy": "IPIfNonMatch",
+    "domainStrategy": "IPIfNonMatch",  // 域名解析策略：如果域名不匹配，则使用 IP 匹配
     "rules": [
       {
+        // 规则1：允许特定域名通过（需要替换 "xx" 为实际域名）
         "inboundTag": ["dokodemo-in"],
         "domain": ["xx"],
         "outboundTag": "direct"
       },
       {
+        // 规则2：阻止其他通过 dokodemo-in 的流量
         "inboundTag": ["dokodemo-in"],
         "outboundTag": "blocked"
       },
       {
+        // 规则3：API 流量路由
         "inboundTag": [
           "api"
         ],
@@ -123,6 +141,7 @@
         "type": "field"
       },
       {
+        // 规则4：允许访问 byr.pt 域名（直连）
         "domain": [
           "domain:byr.pt"
         ],
@@ -130,6 +149,7 @@
         "outboundTag": "direct"
       },
       {
+        // 规则5：阻止访问视频网站（国内视频平台）
         "domain": [
           "domain:iqiyi.com",
           "domain:video.qq.com",
@@ -139,14 +159,16 @@
         "outboundTag": "blocked"
       },
       {
+        // 规则6：阻止访问中国大陆 IP 和私有 IP
         "type": "field",
         "ip": [
-          "geoip:cn",
-          "geoip:private"
+          "geoip:cn",  // 中国大陆 IP 地址
+          "geoip:private"  // 私有 IP 地址
         ],
         "outboundTag": "blocked"
       },
       {
+        // 规则7：阻止 BitTorrent 协议流量
         "protocol": [
           "bittorrent"
         ],
@@ -156,4 +178,3 @@
     ]
   }
 }
-
